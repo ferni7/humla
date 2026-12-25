@@ -54,6 +54,8 @@ pub enum ErrorText {
     NoDistinctSpeakersBySource,
     // Notes
     InvalidDate,
+    CanvasNotSaved,
+    CanvasLocalOnly,
     FutureDate,
     PersonalAlreadyPrivate,
     OnlyAuthorSetsVisibility,
@@ -418,6 +420,16 @@ impl ErrorText {
                 "That isn't a valid date.",
                 "Det er ikke en gyldig dato.",
                 "这不是有效的日期。",
+            ],
+            ErrorText::CanvasNotSaved => [
+                "The latest canvas edits could not be confirmed. Open the note, save it, and try again.",
+                "De siste endringene på lerretet kunne ikke bekreftes. Åpne notatet, lagre det og prøv igjen.",
+                "无法确认画布上的最新更改。请打开笔记，保存后重试。",
+            ],
+            ErrorText::CanvasLocalOnly => [
+                "Canvas notes cannot move to a shared workspace.",
+                "Lerretsnotater kan ikke flyttes til et delt arbeidsområde.",
+                "画布笔记无法移动到共享工作区。",
             ],
             ErrorText::FutureDate => [
                 "A note can't be dated in the future.",

@@ -76,8 +76,10 @@ pub fn open_db(path: &Path) -> anyhow::Result<Connection> {
 fn schema_is_current(conn: &Connection) -> bool {
     const PROBE: &str = "SELECT n.id, n.title, n.body, n.transcript, n.summary, n.language, \
          n.detected_language, n.speakers, n.folder_id, n.client_id, n.workspace_id, \
-         n.deleted_at, n.created_at, c.seq, c.source, c.text, c.speakers, q.format \
-         FROM notes n, note_chunks c, note_chunks_fts f, clients, folders, org_audit_queue q LIMIT 0";
+         n.deleted_at, n.created_at, c.seq, c.source, c.text, c.speakers, q.format, \
+         canvas.note_id, canvas.version, canvas.document_json \
+         FROM notes n, note_chunks c, note_chunks_fts f, clients, folders, org_audit_queue q, \
+         note_canvases canvas LIMIT 0";
     conn.prepare(PROBE).is_ok()
 }
 
@@ -92,7 +94,7 @@ pub const SETTING_ENABLED: &str = "mcp_enabled";
 const SETTING_WORKSPACE: &str = "cloud_workspace_id";
 
 /// macOS bundle id, which is also the application-support directory name.
-const BUNDLE_ID: &str = "no.humla.app";
+pub(crate) const BUNDLE_ID: &str = "no.humla.app";
 
 /// What the client is told this server is for, at `initialize`.
 ///
@@ -304,6 +306,23 @@ mod tests {
         }
         let conn = open_db(&path).unwrap();
         assert!(schema_is_current(&conn), "the fallback migrated it");
+    }
+
+    #[test]
+    fn a_pre_canvas_database_can_still_read_existing_notes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.sqlite");
+        let id = {
+            let conn = crate::db::open(&path).unwrap();
+            let note = crate::db::create_note(&conn, "en", "meeting", "").unwrap();
+            conn.execute_batch("DROP TABLE note_canvases;").unwrap();
+            assert!(!schema_is_current(&conn));
+            note.id
+        };
+        let conn = open_db(&path).unwrap();
+        assert!(schema_is_current(&conn));
+        let note = crate::db::get_note(&conn, &id).unwrap();
+        assert!(!note.has_canvas);
     }
 
     /// The env override is a debug-build convenience and must not exist in a shipped

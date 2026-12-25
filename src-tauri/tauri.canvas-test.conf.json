@@ -1,0 +1,20 @@
+{
+  "productName": "Humla Canvas Test",
+  "identifier": "no.humla.app.canvas-test",
+  "bundle": {
+    "targets": ["app"],
+    "createUpdaterArtifacts": false,
+    "externalBin": ["binaries/audio-capture", "binaries/speaker-diarize"],
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": [] }
+    },
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

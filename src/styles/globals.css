@@ -712,6 +712,24 @@ button.nd-speaker-dot:enabled:hover {
   margin-top: 0.68em;
 }
 
+/* Show keyboard focus without drawing an outline around the entire pane. */
+.canvas-focus-mark { visibility: hidden; }
+.note-canvas:has(.canvas-surface:focus-visible) .canvas-focus-mark { visibility: visible; }
+
+/* Canvas paragraphs act like lines in a text box. Keep the document editor's
+   paragraph spacing and the canvas spacing around headings and lists. */
+.canvas-text-box .prose-note {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.canvas-text-box .prose-note p + p {
+  margin-top: 0;
+}
+.canvas-text-box .prose-note mark {
+  background-color: #fde68a;
+  color: #262015;
+}
+
 /* Headings: generous top margin so sections feel distinct, modest bottom
    margin so the heading breathes from the body that follows. The :first-child
    override prevents an awkward leading gap when a note opens with a heading. */
@@ -761,6 +779,12 @@ button.nd-speaker-dot:enabled:hover {
 .prose-note ul li,
 .prose-note ol li { padding-left: 0.25em; }
 .prose-note li + li { margin-top: 0.3em; }
+
+.prose-note ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
+.prose-note li[data-type="taskItem"] { display: flex; align-items: flex-start; gap: 0.5em; padding-inline-start: 0; }
+.prose-note li[data-type="taskItem"] > label { display: flex; align-items: center; flex: none; height: 1.4em; }
+.prose-note li[data-type="taskItem"] > div { flex: 1; min-width: 0; }
+.prose-note li[data-type="taskItem"] input { accent-color: var(--color-interactive); margin: 0; }
 .prose-note blockquote {
   border-left: 3px solid var(--color-line);
   padding-left: 1em;

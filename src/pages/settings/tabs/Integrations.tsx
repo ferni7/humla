@@ -61,7 +61,7 @@ export function IntegrationsSection({
 
   return (
     <Section title={t`Integrations`}>
-      {managed ? (
+      {path && (managed ? (
         <ManagedRow
           label={t`Model Context Protocol server`}
           source={managed.source}
@@ -91,7 +91,7 @@ export function IntegrationsSection({
             />
           }
         />
-      )}
+      ))}
       {enabled && path && (
         <>
           <Row label="Claude Code">

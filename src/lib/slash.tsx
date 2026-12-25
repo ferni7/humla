@@ -226,7 +226,8 @@ export function makeSlashSuggestion() {
 
           popup = tippy("body", {
             getReferenceClientRect: props.clientRect,
-            appendTo: () => document.body,
+            // Keep the popup in the app layer so Settings covers it too.
+            appendTo: () => props.editor.view.dom.closest("[data-app-content]") ?? document.body,
             content: component.element,
             showOnCreate: true,
             interactive: true,

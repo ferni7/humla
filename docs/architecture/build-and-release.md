@@ -18,6 +18,19 @@ The command table and release checklist are in `CLAUDE.md`. This file has the de
 - `./scripts/build-mcp.sh` has no source-hash skip (cargo does that) and writes a zero-byte placeholder first, because `humla-mcp` is a declared `externalBin` and tauri-build fails without the file.
 - `cargo run --release -p echo-probe -- …` (from `src-tauri/`): the measurement CLI of the crate whose `delay` and `aec` modules the echo pass runs (#196). Per-window echo lag (GCC-PHAT; level, polarity, drift, steps), split into start offset and output path with a take's `capture-<session_id>.json`; the lag from a mixed `playback.wav`; offline echo cancellation. `session <recordings/<note>/<session>>` does all of it for one take, `selftest` checks against known answers. Refuses to write audio under `no.humla.app/`.
 
+## Local canvas test app (macOS)
+
+Use a local checkout. Install dependencies and build the audio capture and diarization sidecars as described in [Build from source](../../README.md#build-from-source). Then run:
+
+```sh
+pnpm build:canvas-test
+open 'src-tauri/target/debug/bundle/macos/Humla Canvas Test.app'
+```
+
+The test app uses bundle ID `no.humla.app.canvas-test` for its notes database, Keychain service and login item. It does not register `humla://` links or check for updates. The build uses ad-hoc signing and produces no DMG or updater artifacts.
+
+Stop recording in the regular app before testing capture. The test app does not bundle or offer MCP.
+
 ## Dev builds are code-signed
 
 `src-tauri/.cargo/config.toml` points cargo's `runner` at `scripts/dev-sign.sh`, so every `cargo run` (which `tauri dev` uses) signs the debug binary with the release's Developer ID identity **and** `identifier` (`no.humla.app`). Ad-hoc signed binaries get a per-build `cdhash` designated requirement, so the Keychain's "Always Allow" lasted one launch; an identity-based DR is identical across rebuilds and shared with the installed app. ~0.5 s per launch. Fails soft with no identity (CI, fresh clone). Only the binary named `humla` is signed (the runner also fires for `cargo test`).

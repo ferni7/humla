@@ -20,8 +20,10 @@ import { Onboarding } from "./pages/onboarding";
 import { ipc } from "./lib/ipc";
 import { useGlobalShortcuts } from "./lib/shortcuts";
 import { bindBackendListeners, useNotesStore } from "./lib/store";
+import { flushCanvasSession, pendingCanvasSessions } from "./lib/canvasSessions";
 import { useCloudStore } from "./lib/cloud";
 import { bindDeepLinks } from "./lib/deepLink";
+import { guardFileDrops } from "./lib/fileDrop";
 import { useThemeBoot } from "./lib/theme";
 import { usePaletteBoot } from "./lib/palette";
 import { useLocaleBoot } from "./lib/locale";
@@ -33,6 +35,7 @@ export default function App() {
   usePaletteBoot();
   useLocaleBoot();
   useZoomBoot();
+  useEffect(() => guardFileDrops(window), []);
   const refresh = useNotesStore((s) => s.refresh);
   const refreshCloud = useCloudStore((s) => s.refresh);
 
@@ -106,11 +109,24 @@ function AppRoutes() {
   // routed view underneath keeps showing the last non-settings location.
   const isSettings = location.pathname.startsWith("/settings");
   const [background, setBackground] = useState<Location | null>(null);
+  const leavingNote = !isSettings && background?.pathname !== location.pathname && background?.pathname.startsWith("/note/")
+    ? background.pathname.slice("/note/".length) : undefined;
+  const heldCanvas = leavingNote && pendingCanvasSessions.has(leavingNote) ? leavingNote : undefined;
   useEffect(() => {
-    if (!isSettings) setBackground(location);
-  }, [location, isSettings]);
+    if (isSettings) return;
+    if (!heldCanvas) { setBackground(location); return; }
+    // Keep the editor mounted until the canvas is durable. If the save fails,
+    // return to its route so the user can retry or explicitly discard edits.
+    let cancelled = false;
+    void flushCanvasSession(heldCanvas).then(() => {
+      if (!cancelled) setBackground(location);
+    }).catch(() => {
+      if (!cancelled && background) navigate(background, { replace: true });
+    });
+    return () => { cancelled = true; };
+  }, [location, isSettings, heldCanvas, background, navigate]);
 
-  const displayLocation = isSettings ? (background ?? HOME_FALLBACK) : location;
+  const displayLocation = isSettings || heldCanvas ? (background ?? HOME_FALLBACK) : location;
 
   // Closing pops the history entry the entry point pushed, landing back on
   // the view behind the dialog. Opened cold (no background) there's nothing
@@ -122,26 +138,29 @@ function AppRoutes() {
 
   return (
     <>
-      <Routes location={displayLocation}>
-        {/* Manual re-run entry (nag chip / "Run setup again", built by a later
-            package). Same component; navigates home on completion. Lives outside
-            <Layout> so it's also a full-window takeover. */}
-        <Route path="/onboarding" element={<OnboardingRoute />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<Home key={location.key} />} />
-          <Route path="/all-notes" element={<AllNotes />} />
-          {/* Library-level destination, same tier as "All notes" (#95). */}
-          <Route path="/chat" element={<Chat />} />
-          <Route path="/note/:id" element={<Note />} />
-          <Route path="/folder/:id" element={<Folder />} />
-          {/* The same front door, narrowed to one folder (#110). Nested under the
-              folder rather than parameterising `/chat`, so the URL says what the
-              conversation can reach. */}
-          <Route path="/folder/:id/chat" element={<FolderChat />} />
-          <Route path="/trash" element={<Trash />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+      {/* Keep the background mounted, but stack it as one layer under Settings. */}
+      <div data-app-content className="h-full" style={isSettings ? { position: "relative", zIndex: 0 } : undefined}>
+        <Routes location={displayLocation}>
+          {/* Manual re-run entry (nag chip / "Run setup again", built by a later
+              package). Same component; navigates home on completion. Lives outside
+              <Layout> so it's also a full-window takeover. */}
+          <Route path="/onboarding" element={<OnboardingRoute />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<Home key={location.key} />} />
+            <Route path="/all-notes" element={<AllNotes />} />
+            {/* Library-level destination, same tier as "All notes" (#95). */}
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/note/:id" element={<Note />} />
+            <Route path="/folder/:id" element={<Folder />} />
+            {/* The same front door, narrowed to one folder (#110). Nested under the
+                folder rather than parameterising `/chat`, so the URL says what the
+                conversation can reach. */}
+            <Route path="/folder/:id/chat" element={<FolderChat />} />
+            <Route path="/trash" element={<Trash />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </div>
       {isSettings && <SettingsDialog onClose={closeSettings} />}
     </>
   );

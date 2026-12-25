@@ -1,6 +1,7 @@
 import { invokeCommand as invoke, readFailure } from "./commandError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Provider, SummaryProvider } from "./providers";
+import type { CanvasAttachment, CanvasDocument, CanvasRead, CanvasWrite } from "./noteCanvas";
 import type { SpeakerLabelStat } from "./speakerSuggest";
 import { targetFolderId, targetNoteId, type ChatTarget } from "./chatTarget";
 import type { AdminContent, AdminOrg, AudioSweep, OrgStatus, OrgTemplateDraft } from "./orgPolicy";
@@ -42,6 +43,8 @@ function targetIds(target: ChatTarget): { noteId: string | null; folderId: strin
 }
 
 export type Note = {
+  has_canvas?: boolean;
+  has_canvas_content?: boolean;
   id: string;
   title: string;
   body: string;
@@ -500,6 +503,11 @@ export const ipc = {
     id: string,
     patch: Partial<Pick<Note, "title" | "body" | "transcript" | "summary" | "summary_preset" | "language" | "summary_provider" | "expected_speakers">>,
   ) => invoke<void>("notes_update", { id, patch }),
+  readCanvas: (id: string) => invoke<CanvasRead>("canvas_read", { id }),
+  saveCanvas: (id: string, expected: number, document: CanvasDocument, attachments: CanvasAttachment[], checkpoint: boolean, keepAttachments: string[]) =>
+    invoke<CanvasWrite>("canvas_save", { id, expected, document, attachments, checkpoint, keepAttachments }),
+  canvasAttachment: (id: string, attachmentId: string) =>
+    invoke<CanvasAttachment>("canvas_attachment", { id, attachmentId }),
   deleteNote: (id: string) => invoke<void>("notes_delete", { id }),
   moveNote: (id: string, folderId: string | null) =>
     invoke<void>("notes_move", { id, folderId }),
@@ -577,7 +585,7 @@ export const ipc = {
   systemArch: () => invoke<string>("system_arch"),
   // Absolute path to the bundled `humla-mcp` executable, so Settings can offer
   // a config snippet that actually works on this install (#172).
-  mcpServerPath: () => invoke<string>("mcp_server_path"),
+  mcpServerPath: () => invoke<string | null>("mcp_server_path"),
   noteDiagnosticsDir: (noteId: string) =>
     invoke<string>("note_diagnostics_dir", { noteId }),
   noteAudioDir: (noteId: string) =>

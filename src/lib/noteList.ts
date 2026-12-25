@@ -117,7 +117,7 @@ export function noteState(n: Note, recorded = false): NoteState {
   if (n.summary.trim()) return "summarized";
   if (n.transcript.trim()) return "transcribed";
   if (recorded) return "recorded";
-  if (htmlToText(n.body).trim()) return "notes";
+  if (n.has_canvas_content || htmlToText(n.body).trim()) return "notes";
   return "empty";
 }
 
@@ -150,7 +150,7 @@ function hasStatus(n: Note, state: NoteState, recorded: boolean): boolean {
     // records a meeting that happened — a teammate's synced note is the
     // ordinary case.
     case "recorded": return recorded || !!n.transcript.trim();
-    case "notes": return !!htmlToText(n.body).trim();
+    case "notes": return !!n.has_canvas_content || !!htmlToText(n.body).trim();
     case "empty": return noteState(n, recorded) === "empty";
   }
 }

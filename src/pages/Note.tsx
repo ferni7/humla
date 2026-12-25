@@ -94,10 +94,14 @@ import { targetKey, type ChatTarget } from "../lib/chatTarget";
 import type { LayoutOutletContext } from "../components/Layout";
 import { SkeletonLines } from "../components/Skeleton";
 import { NoteEditor } from "../components/Editor";
+import { NoteCanvas } from "../components/canvas/NoteCanvas";
+import { editCanvasSession, flushCanvasSession, makeCanvasSession, pendingCanvasSessions, trackCanvasImport, type CanvasSession } from "../lib/canvasSessions";
+import type { CanvasAttachment, CanvasDocument } from "../lib/noteCanvas";
 import { ContextMenu, ContextMenuItem } from "../components/ContextMenu";
 import { ExportModal } from "./ExportModal";
 import { SendToWebhookModal } from "./SendToWebhookModal";
 import { SaveAudioModal } from "./SaveAudioModal";
+import { Modal } from "./settings/components/Modal";
 import { useWebhookSends } from "../lib/webhook";
 import { SUMMARY_PRESETS, presetLabel } from "../lib/presets";
 import { templateOptions, useOrgContentVersion, useOrgs } from "../lib/orgContent";
@@ -531,10 +535,38 @@ export function Note() {
   // Set once the note is deleted for good under this view: nothing may save
   // to it or put it back in the store.
   const purged = useRef(false);
+  const canvasSession = useRef<CanvasSession | null>(null);
+  const [canvasInitial, setCanvasInitial] = useState<CanvasDocument | null>();
+  const [canvasLoadFailed, setCanvasLoadFailed] = useState(false);
+  const [canvasSaveFailed, setCanvasSaveFailed] = useState(false);
+  const [canvasConflict, setCanvasConflict] = useState<number>();
+  const [canvasReload, setCanvasReload] = useState(0);
+  const [restoringVersion, setRestoringVersion] = useState(false);
+  const [discardCanvasOpen, setDiscardCanvasOpen] = useState(false);
   const { policy: notePolicy, managedBy, retentionDays, audit } = useNoteOrgPolicy(draft?.workspace_id);
   // The audio gate as the backend applies it to this note.
   const keepAudio = keepAudioSetting && !notePolicy.audio_forbidden;
   const draftId = draft?.id;
+  const hasCanvas = !!draft?.has_canvas;
+  useEffect(() => {
+    if (!draftId || !hasCanvas) return;
+    const id = draftId;
+    let cancelled = false;
+    const retained = pendingCanvasSessions.get(id);
+    if (retained) {
+      canvasSession.current = retained;
+      setCanvasInitial(retained.document);
+      setCanvasSaveFailed(true);
+      setCanvasConflict(retained.conflict);
+    } else {
+      void ipc.readCanvas(id).then(({ document, revision }) => {
+        if (cancelled) return;
+        canvasSession.current = document ? makeCanvasSession(id, document, revision) : null;
+        setCanvasInitial(document);
+      }).catch(() => { if (!cancelled) setCanvasLoadFailed(true); });
+    }
+    return () => { cancelled = true; };
+  }, [draftId, hasCanvas, canvasReload]);
   const opensRecorded = recordsOpens(audit, draft?.workspace_id);
   useEffect(() => {
     if (draftId && opensRecorded) reportOpened(draftId);
@@ -582,8 +614,52 @@ export function Note() {
         .finally(() => inFlightSaves.current.delete(save));
       inFlightSaves.current.set(save, changes);
     }
-    return Promise.all(inFlightSaves.current.keys()).then(() => undefined);
+    const ordinary = Promise.all(inFlightSaves.current.keys());
+    const canvas = canvasSession.current;
+    if (!noteId || purged.current || !canvas) return ordinary.then(() => undefined);
+    const saved = flushCanvasSession(noteId, canvas).then(() => {
+      if (purged.current) return;
+      setCanvasSaveFailed(false);
+      setCanvasConflict(undefined);
+      if (canvas.body !== undefined) {
+        const changed = { body: canvas.body, has_canvas_content: canvas.document.boxes.length > 0 };
+        const differs = (note: TNote) => note.body !== changed.body || note.has_canvas_content !== changed.has_canvas_content;
+        setDraft((current) => current?.id === noteId && differs(current) ? { ...current, ...changed } : current);
+        const current = useNotesStore.getState().notes.find((note) => note.id === noteId);
+        if (current && differs(current)) upsert({ ...current, ...changed });
+      }
+    }).catch((error: unknown) => {
+      setCanvasSaveFailed(true);
+      setCanvasConflict(canvas.conflict);
+      throw error;
+    });
+    return Promise.all([ordinary, saved]).then(() => undefined);
   }, [upsert]);
+
+  function discardCanvas() {
+    if (!draftId || canvasSession.current?.queue.saving || canvasSession.current?.imports.size) return;
+    pendingCanvasSessions.delete(draftId);
+    canvasSession.current = null;
+    setDiscardCanvasOpen(false);
+    setCanvasConflict(undefined);
+    setCanvasSaveFailed(false);
+    setCanvasLoadFailed(false);
+    setCanvasInitial(undefined);
+    setCanvasReload((n) => n + 1);
+  }
+
+  function importCanvasImage(run: () => Promise<void>) {
+    const session = canvasSession.current;
+    if (draftId && session && !purged.current) void trackCanvasImport(draftId, session, run);
+  }
+
+  function editCanvas(document: CanvasDocument, attachment: CanvasAttachment | undefined, keepAttachments: string[]) {
+    const current = canvasSession.current;
+    if (!draftId || !current || purged.current) return;
+    editCanvasSession(draftId, current, document, attachment, keepAttachments);
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => void flushSave().catch(warnSaveFailed), 300);
+  }
 
   // Queue one field edit. Edits within 300 ms go out as one partial update.
   const queueSave = useCallback(
@@ -631,6 +707,7 @@ export function Note() {
     void onNotesPurged((ids) => {
       if (!ids.includes(id)) return;
       purged.current = true;
+      pendingCanvasSessions.delete(id);
       pendingChanges.current = {};
       removeNote(id);
       const folderId = draftRef.current?.folder_id;
@@ -1437,6 +1514,10 @@ export function Note() {
           pendingTranscription={pendingTranscription}
           isTranscribing={isTranscribing}
           sidebarCollapsed={sidebarCollapsed}
+          onVersionHistory={hasCanvas ? () => {
+            setHistoryOpen((open) => !open);
+            void flushSave().then(() => ipc.noteRevisions(draft.id)).then(setRevisions).catch(warnSaveFailed);
+          } : undefined}
         />
         {/* Its own row, so it never sits over the title it may be finding in. */}
         {find.open && findData && (
@@ -1454,10 +1535,11 @@ export function Note() {
             />
           </div>
         )}
-        <div className="flex-1 overflow-y-auto">
+        <div className={cn(hasCanvas ? "shrink-0 max-h-[45%] overflow-y-auto" : "flex-1 overflow-y-auto")}>
           <div
             className={cn(
-              "mx-auto w-full px-12 pt-3 pb-32 transition-[max-width] duration-300",
+              "mx-auto w-full px-12 pt-3 transition-[max-width] duration-300",
+              !hasCanvas && "pb-32",
               panelOpen ? "max-w-[640px]" : "max-w-[760px]",
             )}
           >
@@ -1677,17 +1759,17 @@ export function Note() {
           </div>
         </div>
 
-        <div data-find-root="notes">
+        {!hasCanvas && <div data-find-root="notes">
           <NoteEditor
             key={draft.id}
             initialHTML={initialBody}
             onChange={(html) => patch("body", html)}
             editable={!readOnly}
           />
-        </div>
+        </div>}
 
-        <div className="mt-6 border-t border-[var(--color-line)] pt-3">
-          <button
+        {(!hasCanvas || historyOpen) && <div className="mt-6 border-t border-[var(--color-line)] pt-3">
+          {!hasCanvas && <button
             onClick={async () => {
               const next = !historyOpen;
               setHistoryOpen(next);
@@ -1700,7 +1782,7 @@ export function Note() {
               <Trans>Version history</Trans>
               {revisions.length ? ` · ${revisions.length}` : ""}
             </span>
-          </button>
+          </button>}
           {historyOpen && (
             <div className="mt-3 flex flex-col gap-0.5">
               {revisions.length === 0 ? (
@@ -1727,12 +1809,24 @@ export function Note() {
                     </span>
                     {!readOnly && (
                       <button
+                        disabled={restoringVersion}
                         onClick={async () => {
-                          const updated = await ipc.restoreNoteRevision(draft.id, rev.id);
-                          setDraft(updated);
-                          upsert(updated);
-                          setRestoreNonce((n) => n + 1);
-                          setRevisions(await ipc.noteRevisions(draft.id).catch(() => []));
+                          setRestoringVersion(true);
+                          try {
+                            await flushSave();
+                            const updated = await ipc.restoreNoteRevision(draft.id, rev.id);
+                            if (hasCanvas) {
+                              canvasSession.current = null;
+                              setCanvasInitial(undefined);
+                              setCanvasLoadFailed(false);
+                              setCanvasReload((n) => n + 1);
+                            }
+                            setDraft(updated);
+                            upsert(updated);
+                            setRestoreNonce((n) => n + 1);
+                            setRevisions(await ipc.noteRevisions(draft.id).catch(() => []));
+                          } catch (error) { warnSaveFailed(error); }
+                          finally { setRestoringVersion(false); }
                         }}
                         className="shrink-0 text-[var(--color-interactive)] hover:underline"
                       >
@@ -1744,12 +1838,46 @@ export function Note() {
               )}
             </div>
           )}
-        </div>
+        </div>}
 
           </div>
         </div>
+        {hasCanvas && <>
+          {canvasSaveFailed && <div role="alert" className="flex gap-3 items-center px-4 py-2 text-sm text-[var(--color-text)]">
+            {canvasConflict === undefined ? <>
+              <Trans>Canvas edits could not be saved.</Trans>
+              <button className="nd-btn" onClick={() => void flushSave().catch(warnSaveFailed)}><Trans>Retry</Trans></button>
+            </> : <>
+              <Trans>This canvas changed elsewhere. Saving your edits keeps that version in history.</Trans>
+              <button className="nd-btn" onClick={() => {
+                canvasSession.current?.queue.useRevision(canvasConflict);
+                void flushSave().catch(warnSaveFailed);
+              }}><Trans>Save my canvas edits</Trans></button>
+            </>}
+            <button className="nd-btn" onClick={() => setDiscardCanvasOpen(true)}><Trans>Discard unsaved edits…</Trans></button>
+          </div>}
+          <Modal open={discardCanvasOpen} size="sm" title={t`Discard unsaved canvas edits?`} onClose={() => setDiscardCanvasOpen(false)}>
+            <p className="text-sm"><Trans>Humla will reopen the last saved version of this canvas.</Trans></p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button className="nd-btn" onClick={() => setDiscardCanvasOpen(false)}><Trans>Cancel</Trans></button>
+              <button className="nd-btn" onClick={discardCanvas}><Trans>Discard edits</Trans></button>
+            </div>
+          </Modal>
+          {canvasInitial ? <NoteCanvas key={`${draft.id}:${canvasReload}`} noteId={draft.id} initial={canvasInitial}
+            readOnly={readOnly || restoringVersion || draft.deleted_at != null}
+            onChange={editCanvas} onImport={importCanvasImage} /> :
+            <div className="flex-1 px-12 py-4 text-sm text-[var(--color-text-muted)]" data-find-root="notes">
+              {canvasLoadFailed ? <>
+                <Trans>Could not load the canvas.</Trans>{" "}
+                <button className="nd-btn" onClick={() => { setCanvasLoadFailed(false); setCanvasReload((n) => n + 1); }}><Trans>Retry</Trans></button>
+              </> : canvasInitial === null ? <>
+                <p><Trans>This canvas requires a newer version of Humla.</Trans></p>
+                <NoteEditor initialHTML={initialBody} onChange={() => {}} editable={false} />
+              </> : <Trans>Loading canvas…</Trans>}
+            </div>}
+        </>}
         {!readOnly && (
-          <RecordingBar noteId={draft.id} />
+          <RecordingBar noteId={draft.id} flushEdits={hasCanvas ? flushSave : undefined} />
         )}
       </div>
 
@@ -1903,7 +2031,7 @@ export function Note() {
                 )}
               </div>
             ) : activeTab === "chat" ? (
-              chatTarget && <ChatPanel target={chatTarget} onControls={handleChatControls} />
+              chatTarget && <ChatPanel target={chatTarget} onControls={handleChatControls} flushEdits={hasCanvas ? flushSave : undefined} />
             ) : (
               <div className="flex-1 min-h-0 flex flex-col px-4 py-4">
                 {hasTranscript ? (
@@ -2255,6 +2383,7 @@ export function NoteToolbar({
   pendingTranscription,
   isTranscribing,
   sidebarCollapsed,
+  onVersionHistory,
 }: {
   noteId: string;
   backTo: string;
@@ -2280,6 +2409,7 @@ export function NoteToolbar({
   // works from an older copy than the one on screen.
   flushEdits: () => Promise<void>;
   sidebarCollapsed: boolean;
+  onVersionHistory?: () => void;
 }) {
   const { t } = useLingui();
   const navigate = useNavigate();
@@ -2354,9 +2484,12 @@ export function NoteToolbar({
   }
   async function onDelete() {
     setMenuPos(null);
-    await ipc.deleteNote(noteId);
-    removeLocal(noteId);
-    navigate(backTo);
+    try {
+      if (note?.has_canvas) await flushEdits();
+      await ipc.deleteNote(noteId);
+      removeLocal(noteId);
+      navigate(backTo);
+    } catch (error) { warnSaveFailed(error); }
   }
   function openMenu(e: React.MouseEvent<HTMLButtonElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -2467,6 +2600,9 @@ export function NoteToolbar({
       )}
       {menuPos && (
         <ContextMenu x={menuPos.x} y={menuPos.y} onClose={() => setMenuPos(null)}>
+          {onVersionHistory && <ContextMenuItem onClick={() => { setMenuPos(null); onVersionHistory(); }}>
+            <Trans>Version history</Trans>
+          </ContextMenuItem>}
           {note && (
             <ContextMenuItem
               onClick={() => {

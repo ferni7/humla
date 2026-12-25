@@ -1,4 +1,8 @@
 mod db;
+mod canvas;
+
+// A successful quit handshake permits the second, programmatic exit request.
+static CANVAS_EXIT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 mod http;
 mod html_text;
 mod export_doc;
@@ -124,7 +128,16 @@ pub fn run_with_sync<F>(make_sync: F)
 where
     F: FnOnce(sync::SyncContext) -> Arc<dyn sync::SyncObserver> + Send + 'static,
 {
+    let context = tauri::generate_context!();
+    let bundle_id = context.config().identifier.clone();
+    keychain::set_bundle_service(&bundle_id);
     tauri::Builder::default()
+        // A file drop must not replace the app if WebKit handles it as navigation.
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("prevent-file-navigation")
+                .on_navigation(|_, url| url.scheme() != "file")
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -138,7 +151,7 @@ where
         // argument is how `menubar::present_at_launch` recognises the launch.
         .plugin(
             tauri_plugin_autostart::Builder::new()
-                .app_name("no.humla.app")
+                .app_name(bundle_id)
                 .arg(menubar::LOGIN_LAUNCH_ARG)
                 .build(),
         )
@@ -150,6 +163,14 @@ where
                 // default), this is inert and closing still quits.
                 if menubar::hide_on_close(window.app_handle()) {
                     api.prevent_close();
+                } else if window.label() == "main" {
+                    api.prevent_close();
+                    let window = window.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if commands::request_flush(window.app_handle(), None).await {
+                            let _ = window.destroy();
+                        }
+                    });
                 }
             }
         })
@@ -209,6 +230,9 @@ where
             // install that has run before differently from a fresh one.
             let existing_install = db_path.exists();
             let conn = db::open(&db_path).expect("open db");
+            if let Err(error) = canvas::reclaim_attachments(&conn) {
+                eprintln!("[canvas] attachment cleanup failed: {error}");
+            }
             let db = Arc::new(Mutex::new(conn));
             // Build the sync observer now that the db handle and AppHandle
             // exist. In the open-source build this is `NoopSync` and the
@@ -388,6 +412,9 @@ where
             commands::speaker_default_name,
             commands::notes_get,
             commands::notes_create,
+            commands::canvas_read,
+            commands::canvas_save,
+            commands::canvas_attachment,
             commands::notes_update,
             commands::notes_delete,
             commands::notes_move,
@@ -583,9 +610,26 @@ where
             commands::launch_at_login_set,
             app_relaunch,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri app")
         .run(|_app_handle, event| {
+            use std::sync::atomic::Ordering;
+            if let tauri::RunEvent::ExitRequested { ref api, .. } = event {
+                if CANVAS_EXIT.load(Ordering::Acquire) != 2 && _app_handle.get_webview_window("main").is_some() {
+                    api.prevent_exit();
+                    if CANVAS_EXIT.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                        let app = _app_handle.clone();
+                        tauri::async_runtime::spawn(async move {
+                            if commands::request_flush(&app, None).await {
+                                CANVAS_EXIT.store(2, Ordering::Release);
+                                app.exit(0);
+                            } else {
+                                CANVAS_EXIT.store(0, Ordering::Release);
+                            }
+                        });
+                    }
+                }
+            }
             // Bypass C++ static destructors on quit. whisper.cpp's GGML
             // Metal backend dispatches a background block during init that
             // polls via usleep; on app exit, the unique_ptr<ggml_metal_device>
@@ -634,7 +678,12 @@ where
 /// report it to, and the user is no worse off than with the silent close this
 /// replaces.
 #[tauri::command]
-fn app_relaunch() {
+async fn app_relaunch(app: tauri::AppHandle) -> Result<(), String> {
+    if !commands::request_flush(&app, None).await {
+        return Err(commands::command_err(interface_language::for_app(&app))(
+            interface_language::errors::UserError::from(interface_language::errors::ErrorText::CanvasNotSaved).into(),
+        ));
+    }
     match std::env::current_exe() {
         Ok(exe) => {
             if let Err(e) = std::process::Command::new(&exe).spawn() {
@@ -643,10 +692,8 @@ fn app_relaunch() {
         }
         Err(e) => eprintln!("[relaunch] current_exe failed: {e}"),
     }
-    // Same reasoning as the `RunEvent::Exit` handler in `run()` — and the same
-    // trade-off it already makes: this skips `cleanup_before_exit`, so anything
-    // still sitting in the frontend's debounced save is lost, exactly as it is
-    // on Cmd+Q today.
+    // As in the Exit handler, skip C++ static destructors. The canvas
+    // handshake above has already confirmed the pending canvas drafts.
     unsafe { libc::_exit(0) };
 }
 

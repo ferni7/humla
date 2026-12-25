@@ -18,7 +18,7 @@ beforeEach(() => {
 describe("the MCP integration switch", () => {
   it("is off out of the box, and offers no way in until it is turned on", async () => {
     render(<IntegrationsSection s={settings()} update={() => {}} />);
-    expect(screen.getByRole("switch", { name: /MCP server/i })).toHaveAttribute(
+    expect(await screen.findByRole("switch", { name: /MCP server/i })).toHaveAttribute(
       "aria-checked",
       "false",
     );
@@ -31,7 +31,7 @@ describe("the MCP integration switch", () => {
   it("persists the choice as the string the backend reads", async () => {
     const update = vi.fn();
     render(<IntegrationsSection s={settings()} update={update} />);
-    await userEvent.click(screen.getByRole("switch", { name: /MCP server/i }));
+    await userEvent.click(await screen.findByRole("switch", { name: /MCP server/i }));
     expect(update).toHaveBeenCalledWith("mcp_enabled", "true");
   });
 
@@ -48,9 +48,18 @@ describe("the MCP integration switch", () => {
     expect(claude.textContent).toContain(`"${PATH}"`);
   });
 
-  it("says plainly that it is read-only and that audio stays out of reach", () => {
+  it("says plainly that it is read-only and that audio stays out of reach", async () => {
     render(<IntegrationsSection s={settings()} update={() => {}} />);
-    expect(screen.getByText(/Read-only/)).toBeInTheDocument();
+    expect(await screen.findByText(/Read-only/)).toBeInTheDocument();
     expect(screen.getByText(/Audio is never reachable/)).toBeInTheDocument();
+  });
+
+  it("does not offer MCP when the backend reports no server", async () => {
+    const path = vi.fn(() => null);
+    mockTauri({ mcp_server_path: path });
+    render(<IntegrationsSection s={settings({ mcp_enabled: "true" })} update={() => {}} />);
+    await waitFor(() => expect(path).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("switch", { name: /MCP server/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/claude mcp add/)).not.toBeInTheDocument();
   });
 });

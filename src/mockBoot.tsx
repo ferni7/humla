@@ -59,6 +59,7 @@ import { TranscriptionStep } from "./pages/onboarding/steps/Transcription";
 import { STEP_ORDER, type StepContext, type StepId } from "./pages/onboarding/types";
 import type { CalendarAccount, CalendarMeeting, CleanItem, CleanView, DiarizeEngine, Note, NoteMeeting, PermissionStatus, ProviderConfig, RecordingStatus, Step, TimelineEntry, UpNext, WindowNotification } from "./lib/ipc";
 import { DEMO_CLIENTS, DEMO_FOLDERS, demoNotes } from "./test/noteLibrary";
+import type { CanvasAttachment, CanvasDocument } from "./lib/noteCanvas";
 
 import { DEMO_RECOVERY_CODES, DEMO_TWO_FACTOR_SETUP } from "./test/twoFactorFixtures";
 // Mirrors src/main.tsx — every theme's typeface, so a scenario reviewed under
@@ -1954,7 +1955,42 @@ function windowNotificationCase(route: string, ...up: WindowNotification[]): Sce
   };
 }
 
+function canvasCase(mode: "empty" | "missing-image" | "save-failure" = "empty"): Scenario {
+  const note = { ...demoNotes()[0], body: "", has_canvas: true, workspace_id: "" };
+  const attachments = new Map<string, CanvasAttachment>();
+  let revision = 0;
+  let document: CanvasDocument = { version: 1, boxes: [] };
+  if (mode === "missing-image") {
+    document.boxes.push({ id: crypto.randomUUID(), type: "image", x: 48, y: 36, width: 280, height: 158,
+      pixelWidth: 1920, pixelHeight: 1080, zIndex: 0, attachmentId: crypto.randomUUID() });
+  }
+  return {
+    route: `/note/${note.id}`,
+    render: () => null,
+    ipc: {
+      notes_list: () => [note],
+      notes_get: () => note,
+      folders_list: () => DEMO_FOLDERS,
+      canvas_read: () => ({ revision, document }),
+      canvas_save: (args) => {
+        const change = args as { expected: number; document: CanvasDocument; attachments: CanvasAttachment[] };
+        if (mode === "save-failure") throw new Error("Mock canvas storage failure");
+        if (change.expected !== revision) return { conflict: revision };
+        for (const attachment of change.attachments) attachments.set(attachment.id, attachment);
+        document = change.document;
+        note.body = document.boxes.flatMap((box) => box.type === "text" ? [box.html] : []).join("<p></p>");
+        return { revision: ++revision, body: note.body };
+      },
+      canvas_attachment: (args) => attachments.get((args as { attachmentId: string }).attachmentId),
+      notes_revisions: () => [],
+    },
+  };
+}
+
 const CASES: Record<string, Scenario> = {
+  "note-canvas": canvasCase(),
+  "note-canvas-missing-image": canvasCase("missing-image"),
+  "note-canvas-save-failure": canvasCase("save-failure"),
   "window-notification": windowNotificationCase("/", NOTIFICATION.offer),
   "window-notification-note": windowNotificationCase(`/note/${demoNotes()[0].id}`, NOTIFICATION.offer),
   "window-notification-stack": windowNotificationCase(

@@ -8,21 +8,24 @@
 //! knowing how macOS lays out a bundle.
 
 use super::err;
+use tauri::AppHandle;
 
 /// Absolute path to the `humla-mcp` executable, resolved next to the running
 /// binary — `Humla.app/Contents/MacOS/humla-mcp` in a bundle, and `target/debug/
 /// humla-mcp` under `tauri dev`, which is what makes the snippet in Settings
 /// copyable during development too.
 ///
-/// Returns the path whether or not the file exists. A missing binary is a build
-/// problem, and a snippet that silently disappears is harder to report than one
-/// that names a path the user can check.
+/// The standalone server opens the regular library. Alternate bundles must
+/// not offer its setup command, even if a stale binary is present.
 #[tauri::command]
-pub fn mcp_server_path() -> Result<String, String> {
+pub fn mcp_server_path(app: AppHandle) -> Result<Option<String>, String> {
+    if app.config().identifier != crate::mcp::BUNDLE_ID {
+        return Ok(None);
+    }
     let exe = std::env::current_exe().map_err(err)?;
     let dir = exe.parent().ok_or_else(|| "no parent directory".to_string())?;
     dir.join("humla-mcp")
         .to_str()
-        .map(str::to_string)
+        .map(|path| Some(path.to_owned()))
         .ok_or_else(|| "non-utf8 path".to_string())
 }

@@ -74,7 +74,7 @@ pub(crate) fn create_with_defaults(
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| "meeting".to_string());
     let workspace = super::cloud::active_workspace(conn);
-    db::create_note_in_folder(conn, &language, &preset, &workspace, folder_id)
+    db::create_writing_note(conn, &language, &preset, &workspace, folder_id)
 }
 
 #[tauri::command]
@@ -105,7 +105,10 @@ pub fn notes_update(state: State<AppState>, id: String, patch: NotePatch) -> Res
 }
 
 #[tauri::command]
-pub fn notes_delete(state: State<AppState>, id: String) -> Result<(), String> {
+pub async fn notes_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+    if !super::canvas::confirm_canvas_saved(&app, &id).await {
+        return Err(ErrorText::CanvasNotSaved.get(crate::interface_language::for_state(&state)).to_string());
+    }
     {
         let conn = state.db.lock();
         db::delete_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
@@ -209,6 +212,7 @@ pub fn notes_restore_revision(
     let note = {
         let conn = state.db.lock();
         db::restore_note_revision(&conn, &id, &revision_id).map_err(super::conn_command_err(&conn))?;
+        super::chat::reindex_note_content(&conn, &id);
         db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?
     };
     state.sync.note_upserted(&id);
@@ -280,6 +284,9 @@ pub fn notes_set_workspace(
         let note = db::get_note(&conn, &id).map_err(super::conn_command_err(&conn))?;
         if note.workspace_id == workspace_id {
             return Ok(()); // already there — nothing to do
+        }
+        if note.has_canvas && !workspace_id.is_empty() {
+            return Err(ErrorText::CanvasLocalOnly.get(crate::interface_language::for_state(&state)).to_string());
         }
         super::org::check_move(&conn, &note, &workspace_id, workspace_name.as_deref(), db::now_ms())?;
         db::set_note_workspace(&conn, &id, &workspace_id).map_err(super::conn_command_err(&conn))?;

@@ -14,7 +14,7 @@ use crate::anthropic;
 use crate::custom_endpoint;
 use crate::openai;
 use crate::presets::{self, DEFAULT_SUMMARY_PRESET};
-use crate::interface_language::errors::{SettingsPath, UserError};
+use crate::interface_language::errors::{ErrorText, SettingsPath, UserError};
 use crate::providers::ProviderId;
 use crate::recording::{StreamDeltaPayload, SummaryPayload, SummaryStatusPayload};
 use crate::AppState;
@@ -318,6 +318,11 @@ fn resolve_unchecked(
 
 #[tauri::command]
 pub async fn summarize_note(app: AppHandle, note_id: String) -> Result<(), String> {
+    if !super::canvas::confirm_canvas_saved(&app, &note_id).await {
+        return Err(super::command_err(crate::interface_language::for_app(&app))(
+            UserError::from(ErrorText::CanvasNotSaved).into(),
+        ));
+    }
     eprintln!("[llm] summarize_note invoked for note={note_id}");
     // Per-note `summary_status` channel keeps the summary spinner from
     // touching `recording_status`. Summarising note B while note A

@@ -22,16 +22,20 @@ describe("settings dialog", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
   });
 
-  it("opens over the current view instead of replacing it", async () => {
+  it("keeps the current view in a separate layer below Settings", async () => {
     renderApp("/");
-    // Home is up once the onboarding flag resolves.
     await screen.findByRole("button", { name: /new note/i });
 
-    await openSettingsFromSidebar();
-    // The view we came from is still mounted behind the dialog.
-    expect(
-      screen.getByRole("button", { name: /new note/i }),
-    ).toBeInTheDocument();
+    const dialog = await openSettingsFromSidebar();
+    const background = dialog.previousElementSibling;
+    expect(background).toHaveStyle({ position: "relative", zIndex: 0 });
+    expect(background).toContainElement(screen.getByRole("button", { name: /new note/i }));
+
+    await userEvent.click(within(dialog).getByRole("tab", { name: "General" }));
+    expect(within(dialog).getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.keyboard("{Escape}");
+    expect(background).not.toHaveStyle({ zIndex: 0 });
   });
 
   it("closes on Escape and restores the previous URL", async () => {

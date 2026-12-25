@@ -506,6 +506,10 @@ msgstr "Add people from {workspace}"
 msgid "Add team"
 msgstr "Add team"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Add text box"
+msgstr "Add text box"
+
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL above."
 msgstr "Add the custom endpoint's base URL above."
@@ -828,6 +832,10 @@ msgstr "Billing"
 msgid "Billing opens Stripe in your browser. This updates itself when you're done."
 msgstr "Billing opens Stripe in your browser. This updates itself when you're done."
 
+#: src/components/Editor.tsx
+msgid "Bold"
+msgstr "Bold"
+
 #: src/lib/presets.ts
 msgid "Brainstorm"
 msgstr "Brainstorm"
@@ -844,6 +852,7 @@ msgstr "Browsing your notes…"
 msgid "Built-in"
 msgstr "Built-in"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Bullet list"
 msgstr "Bullet list"
@@ -932,6 +941,15 @@ msgstr "Canceled"
 msgctxt "meeting"
 msgid "Cancelled"
 msgstr "Cancelled"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Cannot add this box or image. Check the canvas and image limits."
+msgstr "Cannot add this box or image. Check the canvas and image limits."
+
+#: src/components/Toaster.tsx
+#: src/pages/Note.tsx
+msgid "Canvas edits could not be saved."
+msgstr "Canvas edits could not be saved."
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1120,6 +1138,10 @@ msgstr "Clear search (Esc)"
 msgid "Click a row to change it."
 msgstr "Click a row to change it."
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Click anywhere to type…"
+msgstr "Click anywhere to type…"
+
 #: src/pages/Note.tsx
 msgid "Click to edit"
 msgstr "Click to edit"
@@ -1142,6 +1164,7 @@ msgstr "Client name"
 msgid "Client status"
 msgstr "Client status"
 
+#: src/components/canvas/NoteCanvas.tsx
 #: src/components/NemotronOffer.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
@@ -1374,6 +1397,10 @@ msgstr "Copy the Codex configuration"
 #: src/pages/Note.tsx
 msgid "Copy Transcript"
 msgstr "Copy Transcript"
+
+#: src/pages/Note.tsx
+msgid "Could not load the canvas."
+msgstr "Could not load the canvas."
 
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
@@ -1723,6 +1750,18 @@ msgstr "Developer mode is on."
 #: src/pages/Note.tsx
 msgid "Diagnostics ({diagCount})"
 msgstr "Diagnostics ({diagCount})"
+
+#: src/pages/Note.tsx
+msgid "Discard edits"
+msgstr "Discard edits"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved canvas edits?"
+msgstr "Discard unsaved canvas edits?"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved edits…"
+msgstr "Discard unsaved edits…"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect"
@@ -2248,10 +2287,12 @@ msgstr "Header {0} value"
 msgid "Headers"
 msgstr "Headers"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 1"
 msgstr "Heading 1"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 2"
 msgstr "Heading 2"
@@ -2271,6 +2312,10 @@ msgstr "Hide"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
 msgstr "Higher means more speakers. Default 0.5."
+
+#: src/components/Editor.tsx
+msgid "Highlight"
+msgstr "Highlight"
 
 #: src/components/Sidebar.tsx
 msgid "Home"
@@ -2319,6 +2364,10 @@ msgstr "Humla reaches Copilot through GitHub's Copilot CLI, which isn't on this 
 msgid "Humla recovery codes.txt"
 msgstr "Humla recovery codes.txt"
 
+#: src/pages/Note.tsx
+msgid "Humla will reopen the last saved version of this canvas."
+msgstr "Humla will reopen the last saved version of this canvas."
+
 #: src/components/NewWorkspaceModal.tsx
 msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
 msgstr "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
@@ -2343,6 +2392,18 @@ msgstr "Identifying speakers"
 #: src/lib/noteActivity.ts
 msgid "Identifying speakers…"
 msgstr "Identifying speakers…"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image box"
+msgstr "Image box"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image preview"
+msgstr "Image preview"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image unavailable"
+msgstr "Image unavailable"
 
 #: src/components/ImportDialog.tsx
 msgid "Import"
@@ -2376,6 +2437,10 @@ msgstr "Include"
 #: src/pages/ExportModal.tsx
 msgid "Include speaker labels in transcript"
 msgstr "Include speaker labels in transcript"
+
+#: src/components/Editor.tsx
+msgid "Inline code"
+msgstr "Inline code"
 
 #: src/components/Updater.tsx
 msgid "Install & Restart"
@@ -2476,6 +2541,10 @@ msgstr "It offers to take notes when you start a meeting, and never records on i
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
 msgstr "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
+
+#: src/components/Editor.tsx
+msgid "Italic"
+msgstr "Italic"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Its events don't say who is invited, so Humla can't tell which are yours."
@@ -2626,6 +2695,10 @@ msgstr "Line deleted"
 #: src/lib/diarizeEngine.ts
 msgid "Listing files…"
 msgstr "Listing files…"
+
+#: src/pages/Note.tsx
+msgid "Loading canvas…"
+msgstr "Loading canvas…"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Loading webhook…"
@@ -2861,6 +2934,10 @@ msgstr "More"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "More models"
 msgstr "More models"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Move box"
+msgstr "Move box"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
@@ -3194,6 +3271,10 @@ msgstr "Not stored on this Mac, so the file leaves it out"
 msgid "Not subscribed"
 msgstr "Not subscribed"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Note canvas"
+msgstr "Note canvas"
+
 #: src/components/ChatPanel.tsx
 msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
 msgstr "Note content was truncated to fit the context budget — the answer may miss details near the end."
@@ -3254,6 +3335,7 @@ msgstr "Nova-3 and Nova-2 cloud transcription."
 msgid "Now"
 msgstr "Now"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Numbered list"
 msgstr "Numbered list"
@@ -3392,6 +3474,7 @@ msgstr "Open diagnostics folder in Finder"
 msgid "Open in Finder"
 msgstr "Open in Finder"
 
+#: src/components/Toaster.tsx
 #: src/components/UpNext.tsx
 msgid "Open note"
 msgstr "Open note"
@@ -3434,6 +3517,10 @@ msgstr "Open source. Use, modify, and share freely. See the LICENSE file in the 
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
 msgstr "Open System Settings"
+
+#: src/lib/canvasSessions.ts
+msgid "Open the note to retry the save."
+msgstr "Open the note to retry the save."
 
 #: src/components/RecordingBar.tsx
 msgid "Open the recording"
@@ -3549,6 +3636,10 @@ msgstr "Password"
 #: src/pages/settings/tabs/Account.tsx
 msgid "Password reset email sent to {addr} — check your inbox."
 msgstr "Password reset email sent to {addr} — check your inbox."
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Pasted image"
+msgstr "Pasted image"
 
 #: src/components/PlayerBar.tsx
 #: src/components/RecordingBar.tsx
@@ -4081,6 +4172,10 @@ msgstr "Required."
 msgid "Resend verification email"
 msgstr "Resend verification email"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Resize box"
+msgstr "Resize box"
+
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart Humla"
 msgstr "Restart Humla"
@@ -4112,6 +4207,10 @@ msgstr "Resume"
 #: src/components/RecordingBar.tsx
 msgid "Resume (⌘R)"
 msgstr "Resume (⌘R)"
+
+#: src/pages/Note.tsx
+msgid "Retry"
+msgstr "Retry"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Retry {retryCount}"
@@ -4170,6 +4269,10 @@ msgstr "Save audio"
 #: src/pages/Note.tsx
 msgid "Save audio…"
 msgstr "Save audio…"
+
+#: src/pages/Note.tsx
+msgid "Save my canvas edits"
+msgstr "Save my canvas edits"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Save template"
@@ -4670,6 +4773,10 @@ msgstr "Stored audio"
 msgid "Streaming — press Enter to stop"
 msgstr "Streaming — press Enter to stop"
 
+#: src/components/Editor.tsx
+msgid "Strikethrough"
+msgstr "Strikethrough"
+
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
 #: src/pages/Note.tsx
@@ -4813,6 +4920,10 @@ msgstr "System audio won't work until you quit and reopen Humla."
 msgid "Table"
 msgstr "Table"
 
+#: src/components/Editor.tsx
+msgid "Task list"
+msgstr "Task list"
+
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "Team standup"
@@ -4849,6 +4960,14 @@ msgstr "Testing…"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Text"
 msgstr "Text"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Text box"
+msgstr "Text box"
+
+#: src/components/Editor.tsx
+msgid "Text formatting"
+msgstr "Text formatting"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The code expired before it was entered. Sign in again for a new one."
@@ -4933,6 +5052,14 @@ msgstr "Thinking mode"
 #: src/components/ChatPanel.tsx
 msgid "Thinking…"
 msgstr "Thinking…"
+
+#: src/pages/Note.tsx
+msgid "This canvas changed elsewhere. Saving your edits keeps that version in history."
+msgstr "This canvas changed elsewhere. Saving your edits keeps that version in history."
+
+#: src/pages/Note.tsx
+msgid "This canvas requires a newer version of Humla."
+msgstr "This canvas requires a newer version of Humla."
 
 #: src/components/ChatPanel.tsx
 msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
@@ -5241,6 +5368,10 @@ msgstr "Type a model…"
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
 msgstr "Typeface, type scale and colours."
+
+#: src/components/Editor.tsx
+msgid "Underline"
+msgstr "Underline"
 
 #. Permission status
 #. Permission status

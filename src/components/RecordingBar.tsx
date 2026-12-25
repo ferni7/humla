@@ -452,7 +452,7 @@ export function CaptureIndicator({
 // meters + chunk count), a red-outlined timer/controls pill, and — as the
 // onboarding safety net — a live mic level meter plus a "no audio detected"
 // warning if the mic stays silent for the first ~10s.
-export function RecordingBar({ noteId }: { noteId: string }) {
+export function RecordingBar({ noteId, flushEdits }: { noteId: string; flushEdits?: () => Promise<void> }) {
   useLingui();
   const status = useRecordingStore((s) => s.status);
   const isThisNote = status.noteId === noteId;
@@ -544,6 +544,7 @@ export function RecordingBar({ noteId }: { noteId: string }) {
     catch (e) { useRecordingStore.getState().pushError({ noteId, ...failure(e) }); }
   }
   async function stop() {
+    void flushEdits?.().catch(console.error);
     try { await ipc.recordingStop(); }
     catch (e) { useRecordingStore.getState().pushError({ noteId, ...failure(e) }); }
   }

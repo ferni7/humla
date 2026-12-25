@@ -1,7 +1,7 @@
 //! The macOS Keychain: Humla's one service, and the cache in front of it.
 //!
-//! Every secret Humla keeps — each provider's API key, the webhook endpoint
-//! (#213), the cloud credentials — is an account under [`SERVICE`]. Reads go
+//! Every secret Humla keeps is an account under its bundle identifier.
+//! The regular app uses [`SERVICE`]. Reads go
 //! through [`Cache`] so a session prompts the Keychain at most once per
 //! account: without it, a signed build whose ACL the user hasn't trusted yet
 //! would prompt on every read.
@@ -12,9 +12,15 @@
 use keyring_core::{Entry, Error};
 use parking_lot::Mutex;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 pub const SERVICE: &str = "no.humla.app";
+static BUNDLE_SERVICE: OnceLock<String> = OnceLock::new();
+
+/// Set before setup so alternate bundles never use the installed app's keys.
+pub(crate) fn set_bundle_service(identifier: &str) {
+    let _ = BUNDLE_SERVICE.set(identifier.to_owned());
+}
 
 /// What this session has read or written, per account. `None` is a cached
 /// absence: a missing entry stays missing until this session writes one.
@@ -38,7 +44,8 @@ static STORE: LazyLock<Result<(), String>> = LazyLock::new(|| {
 
 pub fn entry(account: &str) -> Result<Entry, String> {
     STORE.clone()?;
-    Entry::new(SERVICE, account).map_err(|e| format!("keychain entry: {e}"))
+    let service = BUNDLE_SERVICE.get().map_or(SERVICE, String::as_str);
+    Entry::new(service, account).map_err(|e| format!("keychain entry: {e}"))
 }
 
 /// Read `account`, from the cache when this session already has. A missing or

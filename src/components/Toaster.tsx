@@ -12,6 +12,7 @@ const HEADING: Record<ErrorKind, MessageDescriptor> = {
   title: msg`Couldn’t write a title`,
   export: msg`Export failed`,
   webhook: msg`Couldn’t send to webhook`,
+  canvas: msg`Canvas edits could not be saved.`,
 };
 
 export function Toaster() {
@@ -44,6 +45,14 @@ export function Toaster() {
               {isNotice ? t`Speakers merged` : i18n._(HEADING[e.kind ?? "recording"])}
             </div>
             <div className="text-[var(--color-text)]">{e.message}</div>
+            {e.kind === "canvas" && e.noteId && (
+              <button
+                onClick={() => { navigate(`/note/${e.noteId}`); dismissError(e.id); }}
+                className="mt-2 text-xs underline text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+              >
+                <Trans>Open note</Trans>
+              </button>
+            )}
             {e.settings && (
               <button
                 onClick={() => { navigate("/settings"); dismissError(e.id); }}

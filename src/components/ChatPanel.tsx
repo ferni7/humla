@@ -220,10 +220,12 @@ export type ChatPanelVariant = "panel" | "page";
 export function ChatPanel({
   target: targetProp,
   onControls,
+  flushEdits,
   variant = "panel",
 }: {
   target: ChatTarget;
   onControls?: (controls: ChatSessionControls | null) => void;
+  flushEdits?: () => Promise<void>;
   variant?: ChatPanelVariant;
 }) {
   const { t, i18n } = useLingui();
@@ -1088,6 +1090,7 @@ export function ChatPanel({
       // row this turn creates (#120). With a conversation already open they're
       // omitted: the row is the source of truth and re-sending them could only
       // disagree with it.
+      await flushEdits?.();
       const result = await ipc.chatSend(target,
         conversationId,
         text,

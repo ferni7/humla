@@ -506,6 +506,10 @@ msgstr "从 {workspace} 添加人员"
 msgid "Add team"
 msgstr "添加团队"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Add text box"
+msgstr "添加文本框"
+
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL above."
 msgstr "请在上方添加自定义端点的基础 URL。"
@@ -828,6 +832,10 @@ msgstr "账单"
 msgid "Billing opens Stripe in your browser. This updates itself when you're done."
 msgstr "账单会在浏览器中打开 Stripe。完成后这里会自动更新。"
 
+#: src/components/Editor.tsx
+msgid "Bold"
+msgstr "加粗"
+
 #: src/lib/presets.ts
 msgid "Brainstorm"
 msgstr "头脑风暴"
@@ -844,6 +852,7 @@ msgstr "正在浏览你的笔记…"
 msgid "Built-in"
 msgstr "内置"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Bullet list"
 msgstr "项目符号列表"
@@ -932,6 +941,15 @@ msgstr "已取消"
 msgctxt "meeting"
 msgid "Cancelled"
 msgstr "已取消"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Cannot add this box or image. Check the canvas and image limits."
+msgstr "无法添加此框或图像。请检查画布和图像的限制。"
+
+#: src/components/Toaster.tsx
+#: src/pages/Note.tsx
+msgid "Canvas edits could not be saved."
+msgstr "无法保存画布更改。"
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1120,6 +1138,10 @@ msgstr "清除搜索（Esc）"
 msgid "Click a row to change it."
 msgstr "点击某一行即可更改。"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Click anywhere to type…"
+msgstr "点击任意位置即可输入…"
+
 #: src/pages/Note.tsx
 msgid "Click to edit"
 msgstr "点击编辑"
@@ -1142,6 +1164,7 @@ msgstr "客户名称"
 msgid "Client status"
 msgstr "客户状态"
 
+#: src/components/canvas/NoteCanvas.tsx
 #: src/components/NemotronOffer.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
@@ -1374,6 +1397,10 @@ msgstr "拷贝 Codex 配置"
 #: src/pages/Note.tsx
 msgid "Copy Transcript"
 msgstr "拷贝转录"
+
+#: src/pages/Note.tsx
+msgid "Could not load the canvas."
+msgstr "无法加载画布。"
 
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
@@ -1723,6 +1750,18 @@ msgstr "开发者模式已开启。"
 #: src/pages/Note.tsx
 msgid "Diagnostics ({diagCount})"
 msgstr "诊断信息（{diagCount}）"
+
+#: src/pages/Note.tsx
+msgid "Discard edits"
+msgstr "放弃更改"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved canvas edits?"
+msgstr "放弃未保存的画布更改？"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved edits…"
+msgstr "放弃未保存的更改…"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect"
@@ -2248,10 +2287,12 @@ msgstr "标头 {0} 值"
 msgid "Headers"
 msgstr "标头"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 1"
 msgstr "标题 1"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 2"
 msgstr "标题 2"
@@ -2271,6 +2312,10 @@ msgstr "隐藏"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
 msgstr "值越高，说话人越多。默认 0.5。"
+
+#: src/components/Editor.tsx
+msgid "Highlight"
+msgstr "高亮"
 
 #: src/components/Sidebar.tsx
 msgid "Home"
@@ -2319,6 +2364,10 @@ msgstr "Humla 通过 GitHub 的 Copilot CLI 使用 Copilot，但这台 Mac 上�
 msgid "Humla recovery codes.txt"
 msgstr "Humla 恢复代码.txt"
 
+#: src/pages/Note.tsx
+msgid "Humla will reopen the last saved version of this canvas."
+msgstr "Humla 将重新打开此画布的上次保存版本。"
+
 #: src/components/NewWorkspaceModal.tsx
 msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
 msgstr "Humla 可完全离线使用，你的笔记保存在你的 Mac 上。工作区用于与他人共享笔记。"
@@ -2343,6 +2392,18 @@ msgstr "正在识别说话人"
 #: src/lib/noteActivity.ts
 msgid "Identifying speakers…"
 msgstr "正在识别说话人…"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image box"
+msgstr "图像框"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image preview"
+msgstr "图像预览"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image unavailable"
+msgstr "图像不可用"
 
 #: src/components/ImportDialog.tsx
 msgid "Import"
@@ -2376,6 +2437,10 @@ msgstr "包含"
 #: src/pages/ExportModal.tsx
 msgid "Include speaker labels in transcript"
 msgstr "在转录中包含说话人标签"
+
+#: src/components/Editor.tsx
+msgid "Inline code"
+msgstr "行内代码"
 
 #: src/components/Updater.tsx
 msgid "Install & Restart"
@@ -2476,6 +2541,10 @@ msgstr "你开始会议时，它会提示你做笔记，但绝不会自行录音
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
 msgstr "它会收到笔记、摘要和转录，以及谁说了什么。从不发送音频。"
+
+#: src/components/Editor.tsx
+msgid "Italic"
+msgstr "斜体"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Its events don't say who is invited, so Humla can't tell which are yours."
@@ -2626,6 +2695,10 @@ msgstr "已删除该行"
 #: src/lib/diarizeEngine.ts
 msgid "Listing files…"
 msgstr "正在列出文件…"
+
+#: src/pages/Note.tsx
+msgid "Loading canvas…"
+msgstr "正在加载画布…"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Loading webhook…"
@@ -2861,6 +2934,10 @@ msgstr "更多"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "More models"
 msgstr "更多模型"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Move box"
+msgstr "移动框"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
@@ -3194,6 +3271,10 @@ msgstr "未存储在这台 Mac 上，因此文件中不包含它"
 msgid "Not subscribed"
 msgstr "未订阅"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Note canvas"
+msgstr "笔记画布"
+
 #: src/components/ChatPanel.tsx
 msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
 msgstr "笔记内容已截断以适应上下文预算，回答可能遗漏结尾附近的细节。"
@@ -3254,6 +3335,7 @@ msgstr "Nova-3 和 Nova-2 云端转录。"
 msgid "Now"
 msgstr "进行中"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Numbered list"
 msgstr "编号列表"
@@ -3392,6 +3474,7 @@ msgstr "在访达中打开诊断文件夹"
 msgid "Open in Finder"
 msgstr "在访达中打开"
 
+#: src/components/Toaster.tsx
 #: src/components/UpNext.tsx
 msgid "Open note"
 msgstr "打开笔记"
@@ -3434,6 +3517,10 @@ msgstr "开源。可自由使用、修改和分享。完整文本见仓库中的
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
 msgstr "打开系统设置"
+
+#: src/lib/canvasSessions.ts
+msgid "Open the note to retry the save."
+msgstr "打开笔记以重试保存。"
 
 #: src/components/RecordingBar.tsx
 msgid "Open the recording"
@@ -3549,6 +3636,10 @@ msgstr "密码"
 #: src/pages/settings/tabs/Account.tsx
 msgid "Password reset email sent to {addr} — check your inbox."
 msgstr "密码重置邮件已发送至 {addr}，请查收。"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Pasted image"
+msgstr "粘贴的图像"
 
 #: src/components/PlayerBar.tsx
 #: src/components/RecordingBar.tsx
@@ -4081,6 +4172,10 @@ msgstr "必需。"
 msgid "Resend verification email"
 msgstr "重新发送验证邮件"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Resize box"
+msgstr "调整框大小"
+
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart Humla"
 msgstr "重新启动 Humla"
@@ -4112,6 +4207,10 @@ msgstr "继续"
 #: src/components/RecordingBar.tsx
 msgid "Resume (⌘R)"
 msgstr "继续（⌘R）"
+
+#: src/pages/Note.tsx
+msgid "Retry"
+msgstr "重试"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Retry {retryCount}"
@@ -4170,6 +4269,10 @@ msgstr "保存音频"
 #: src/pages/Note.tsx
 msgid "Save audio…"
 msgstr "保存音频…"
+
+#: src/pages/Note.tsx
+msgid "Save my canvas edits"
+msgstr "保存我的画布更改"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Save template"
@@ -4670,6 +4773,10 @@ msgstr "已存储的音频"
 msgid "Streaming — press Enter to stop"
 msgstr "正在输出，按 Enter 键停止"
 
+#: src/components/Editor.tsx
+msgid "Strikethrough"
+msgstr "删除线"
+
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
 #: src/pages/Note.tsx
@@ -4813,6 +4920,10 @@ msgstr "退出并重新打开 Humla 之前，系统音频无法工作。"
 msgid "Table"
 msgstr "表格"
 
+#: src/components/Editor.tsx
+msgid "Task list"
+msgstr "任务列表"
+
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "团队站会"
@@ -4849,6 +4960,14 @@ msgstr "正在测试…"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Text"
 msgstr "文本"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Text box"
+msgstr "文本框"
+
+#: src/components/Editor.tsx
+msgid "Text formatting"
+msgstr "文本格式"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The code expired before it was entered. Sign in again for a new one."
@@ -4933,6 +5052,14 @@ msgstr "思考模式"
 #: src/components/ChatPanel.tsx
 msgid "Thinking…"
 msgstr "正在思考…"
+
+#: src/pages/Note.tsx
+msgid "This canvas changed elsewhere. Saving your edits keeps that version in history."
+msgstr "此画布已在别处更改。保存你的更改后，该版本会保留在历史记录中。"
+
+#: src/pages/Note.tsx
+msgid "This canvas requires a newer version of Humla."
+msgstr "此画布需要较新版本的 Humla。"
 
 #: src/components/ChatPanel.tsx
 msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
@@ -5241,6 +5368,10 @@ msgstr "输入模型…"
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
 msgstr "字体、字号和颜色。"
+
+#: src/components/Editor.tsx
+msgid "Underline"
+msgstr "下划线"
 
 #. Permission status
 #. Permission status

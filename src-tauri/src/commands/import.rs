@@ -94,7 +94,7 @@ pub async fn import_audio(
             .map_err(super::conn_command_err(&conn))?
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "meeting".to_string());
-        let mut note = db::create_note(&conn, &language, &default_preset, "").map_err(super::conn_command_err(&conn))?;
+        let mut note = db::create_writing_note(&conn, &language, &default_preset, "", None).map_err(super::conn_command_err(&conn))?;
         let title = title_from_filename(&source_path);
         db::update_note(
             &conn,

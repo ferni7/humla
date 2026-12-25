@@ -506,6 +506,10 @@ msgstr "Legg til personer fra {workspace}"
 msgid "Add team"
 msgstr "Legg til team"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Add text box"
+msgstr "Legg til tekstboks"
+
 #: src/components/provider/useChatReadiness.ts
 msgid "Add the custom endpoint's base URL above."
 msgstr "Legg inn basis-URL-en til det egne endepunktet ovenfor."
@@ -828,6 +832,10 @@ msgstr "Fakturering"
 msgid "Billing opens Stripe in your browser. This updates itself when you're done."
 msgstr "Fakturering åpner Stripe i nettleseren. Dette oppdateres av seg selv når du er ferdig."
 
+#: src/components/Editor.tsx
+msgid "Bold"
+msgstr "Fet"
+
 #: src/lib/presets.ts
 msgid "Brainstorm"
 msgstr "Idémyldring"
@@ -844,6 +852,7 @@ msgstr "Ser gjennom notatene dine…"
 msgid "Built-in"
 msgstr "Innebygde"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Bullet list"
 msgstr "Punktliste"
@@ -932,6 +941,15 @@ msgstr "Avsluttet"
 msgctxt "meeting"
 msgid "Cancelled"
 msgstr "Avlyst"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Cannot add this box or image. Check the canvas and image limits."
+msgstr "Kan ikke legge til denne boksen eller dette bildet. Kontroller grensene for lerret og bilder."
+
+#: src/components/Toaster.tsx
+#: src/pages/Note.tsx
+msgid "Canvas edits could not be saved."
+msgstr "Endringene på lerretet kunne ikke lagres."
 
 #: src/components/provider/ApiKeyRow.tsx
 msgid "Change"
@@ -1120,6 +1138,10 @@ msgstr "Tøm søket (Esc)"
 msgid "Click a row to change it."
 msgstr "Klikk på en rad for å endre den."
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Click anywhere to type…"
+msgstr "Klikk hvor som helst for å skrive…"
+
 #: src/pages/Note.tsx
 msgid "Click to edit"
 msgstr "Klikk for å redigere"
@@ -1142,6 +1164,7 @@ msgstr "Kundenavn"
 msgid "Client status"
 msgstr "Kundestatus"
 
+#: src/components/canvas/NoteCanvas.tsx
 #: src/components/NemotronOffer.tsx
 #: src/pages/SaveAudioModal.tsx
 msgid "Close"
@@ -1374,6 +1397,10 @@ msgstr "Kopier Codex-konfigurasjonen"
 #: src/pages/Note.tsx
 msgid "Copy Transcript"
 msgstr "Kopier transkripsjon"
+
+#: src/pages/Note.tsx
+msgid "Could not load the canvas."
+msgstr "Kunne ikke laste inn lerretet."
 
 #: src/pages/Note.tsx
 msgid "Couldn't change the date: {error}"
@@ -1723,6 +1750,18 @@ msgstr "Utviklermodus er på."
 #: src/pages/Note.tsx
 msgid "Diagnostics ({diagCount})"
 msgstr "Diagnostikk ({diagCount})"
+
+#: src/pages/Note.tsx
+msgid "Discard edits"
+msgstr "Forkast endringer"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved canvas edits?"
+msgstr "Forkaste ulagrede endringer på lerretet?"
+
+#: src/pages/Note.tsx
+msgid "Discard unsaved edits…"
+msgstr "Forkast ulagrede endringer…"
 
 #: src/pages/settings/tabs/Account.tsx
 msgid "Disconnect"
@@ -2248,10 +2287,12 @@ msgstr "Verdi for header {0}"
 msgid "Headers"
 msgstr "Headere"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 1"
 msgstr "Overskrift 1"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Heading 2"
 msgstr "Overskrift 2"
@@ -2271,6 +2312,10 @@ msgstr "Skjul"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "Higher means more speakers. Default 0.5."
 msgstr "Høyere gir flere talere. Standard 0,5."
+
+#: src/components/Editor.tsx
+msgid "Highlight"
+msgstr "Uthev med farge"
 
 #: src/components/Sidebar.tsx
 msgid "Home"
@@ -2319,6 +2364,10 @@ msgstr "Humla når Copilot gjennom GitHubs Copilot CLI, som ikke finnes på denn
 msgid "Humla recovery codes.txt"
 msgstr "Humla-gjenopprettingskoder.txt"
 
+#: src/pages/Note.tsx
+msgid "Humla will reopen the last saved version of this canvas."
+msgstr "Humla åpner den sist lagrede versjonen av lerretet."
+
 #: src/components/NewWorkspaceModal.tsx
 msgid "Humla works fully offline and your notes live on your Mac. A workspace is how you share them with other people."
 msgstr "Humla fungerer helt uten nett, og notatene dine ligger på Macen din. Et arbeidsområde er måten du deler dem med andre på."
@@ -2343,6 +2392,18 @@ msgstr "Identifiserer talere"
 #: src/lib/noteActivity.ts
 msgid "Identifying speakers…"
 msgstr "Identifiserer talere…"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image box"
+msgstr "Bildeboks"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image preview"
+msgstr "Forhåndsvis bilde"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Image unavailable"
+msgstr "Bildet er ikke tilgjengelig"
 
 #: src/components/ImportDialog.tsx
 msgid "Import"
@@ -2376,6 +2437,10 @@ msgstr "Ta med"
 #: src/pages/ExportModal.tsx
 msgid "Include speaker labels in transcript"
 msgstr "Ta med talernavn i transkripsjonen"
+
+#: src/components/Editor.tsx
+msgid "Inline code"
+msgstr "Innebygd kode"
 
 #: src/components/Updater.tsx
 msgid "Install & Restart"
@@ -2476,6 +2541,10 @@ msgstr "Den tilbyr å ta notater når du starter et møte, og tar aldri opp på 
 #: src/pages/SendToWebhookModal.tsx
 msgid "It receives the notes, summary and transcript, with who spoke. Audio is never sent."
 msgstr "Den mottar notatene, sammendraget og transkripsjonen, med hvem som snakket. Lyd sendes aldri."
+
+#: src/components/Editor.tsx
+msgid "Italic"
+msgstr "Kursiv"
 
 #: src/pages/settings/tabs/Calendar.tsx
 msgid "Its events don't say who is invited, so Humla can't tell which are yours."
@@ -2626,6 +2695,10 @@ msgstr "Linjen er slettet"
 #: src/lib/diarizeEngine.ts
 msgid "Listing files…"
 msgstr "Henter filliste…"
+
+#: src/pages/Note.tsx
+msgid "Loading canvas…"
+msgstr "Laster inn lerret…"
 
 #: src/pages/settings/tabs/Webhook.tsx
 msgid "Loading webhook…"
@@ -2861,6 +2934,10 @@ msgstr "Mer"
 #: src/pages/settings/tabs/Transcription.tsx
 msgid "More models"
 msgstr "Flere modeller"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Move box"
+msgstr "Flytt boks"
 
 #: src/components/BulkActionBar.tsx
 msgid "Move to folder"
@@ -3194,6 +3271,10 @@ msgstr "Ikke lagret på denne Macen, så filen tar det ikke med"
 msgid "Not subscribed"
 msgstr "Uten abonnement"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Note canvas"
+msgstr "Notatlerret"
+
 #: src/components/ChatPanel.tsx
 msgid "Note content was truncated to fit the context budget — the answer may miss details near the end."
 msgstr "Notatinnholdet ble kortet ned for å passe i kontekstbudsjettet – svaret kan gå glipp av detaljer mot slutten."
@@ -3254,6 +3335,7 @@ msgstr "Transkripsjon i skyen med Nova-3 og Nova-2."
 msgid "Now"
 msgstr "Nå"
 
+#: src/components/Editor.tsx
 #: src/lib/slash.tsx
 msgid "Numbered list"
 msgstr "Nummerert liste"
@@ -3392,6 +3474,7 @@ msgstr "Åpne diagnostikkmappen i Finder"
 msgid "Open in Finder"
 msgstr "Åpne i Finder"
 
+#: src/components/Toaster.tsx
 #: src/components/UpNext.tsx
 msgid "Open note"
 msgstr "Åpne notat"
@@ -3434,6 +3517,10 @@ msgstr "Åpen kildekode. Bruk, endre og del fritt. Se LICENSE-filen i repoet for
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Open System Settings"
 msgstr "Åpne Systeminnstillinger"
+
+#: src/lib/canvasSessions.ts
+msgid "Open the note to retry the save."
+msgstr "Åpne notatet for å prøve å lagre igjen."
 
 #: src/components/RecordingBar.tsx
 msgid "Open the recording"
@@ -3549,6 +3636,10 @@ msgstr "Passord"
 #: src/pages/settings/tabs/Account.tsx
 msgid "Password reset email sent to {addr} — check your inbox."
 msgstr "E-post for å tilbakestille passordet er sendt til {addr} – sjekk innboksen."
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Pasted image"
+msgstr "Innlimt bilde"
 
 #: src/components/PlayerBar.tsx
 #: src/components/RecordingBar.tsx
@@ -4081,6 +4172,10 @@ msgstr "Påkrevd."
 msgid "Resend verification email"
 msgstr "Send bekreftelses-e-posten på nytt"
 
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Resize box"
+msgstr "Endre boksstørrelse"
+
 #: src/pages/onboarding/steps/Permissions.tsx
 msgid "Restart Humla"
 msgstr "Start Humla på nytt"
@@ -4112,6 +4207,10 @@ msgstr "Fortsett"
 #: src/components/RecordingBar.tsx
 msgid "Resume (⌘R)"
 msgstr "Fortsett (⌘R)"
+
+#: src/pages/Note.tsx
+msgid "Retry"
+msgstr "Prøv igjen"
 
 #: src/pages/settings/components/RenameYouRow.tsx
 msgid "Retry {retryCount}"
@@ -4170,6 +4269,10 @@ msgstr "Lagre lyd"
 #: src/pages/Note.tsx
 msgid "Save audio…"
 msgstr "Lagre lyd…"
+
+#: src/pages/Note.tsx
+msgid "Save my canvas edits"
+msgstr "Lagre mine endringer"
 
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Save template"
@@ -4670,6 +4773,10 @@ msgstr "Lagret lyd"
 msgid "Streaming — press Enter to stop"
 msgstr "Strømmer – trykk Enter for å stoppe"
 
+#: src/components/Editor.tsx
+msgid "Strikethrough"
+msgstr "Gjennomstreking"
+
 #: src/components/NewWorkspaceModal.tsx
 #: src/lib/billing.ts
 #: src/pages/Note.tsx
@@ -4813,6 +4920,10 @@ msgstr "Systemlyd virker ikke før du avslutter og åpner Humla igjen."
 msgid "Table"
 msgstr "Tabell"
 
+#: src/components/Editor.tsx
+msgid "Task list"
+msgstr "Oppgaveliste"
+
 #: src/pages/settings/tabs/Templates.tsx
 msgid "Team standup"
 msgstr "Daglig standup"
@@ -4849,6 +4960,14 @@ msgstr "Tester…"
 #: src/pages/settings/tabs/TwoFactor.tsx
 msgid "Text"
 msgstr "Tekst"
+
+#: src/components/canvas/NoteCanvas.tsx
+msgid "Text box"
+msgstr "Tekstboks"
+
+#: src/components/Editor.tsx
+msgid "Text formatting"
+msgstr "Tekstformatering"
 
 #: src/components/provider/CopilotCard.tsx
 msgid "The code expired before it was entered. Sign in again for a new one."
@@ -4933,6 +5052,14 @@ msgstr "Tenkemodus"
 #: src/components/ChatPanel.tsx
 msgid "Thinking…"
 msgstr "Tenker…"
+
+#: src/pages/Note.tsx
+msgid "This canvas changed elsewhere. Saving your edits keeps that version in history."
+msgstr "Lerretet ble endret et annet sted. Hvis du lagrer, beholdes den andre versjonen i historikken."
+
+#: src/pages/Note.tsx
+msgid "This canvas requires a newer version of Humla."
+msgstr "Dette lerretet krever en nyere versjon av Humla."
 
 #: src/components/ChatPanel.tsx
 msgid "This conversation is pinned to a Client that no longer exists, so searches return nothing. Remove the filter to search again."
@@ -5241,6 +5368,10 @@ msgstr "Skriv inn en modell…"
 #: src/pages/settings/tabs/General.tsx
 msgid "Typeface, type scale and colours."
 msgstr "Skrift, skriftstørrelser og farger."
+
+#: src/components/Editor.tsx
+msgid "Underline"
+msgstr "Understrek"
 
 #. Permission status
 #. Permission status

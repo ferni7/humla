@@ -80,6 +80,10 @@ pub struct Note {
     // `updated_at`, a pass's writes don't.
     #[serde(default)]
     pub clean_transcript: String,
+    #[serde(default)]
+    pub has_canvas: bool,
+    #[serde(default)]
+    pub has_canvas_content: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,6 +187,24 @@ pub fn open(path: &Path) -> Result<Connection> {
         CREATE INDEX IF NOT EXISTS idx_note_revisions_note
             ON note_revisions(note_id, created_at DESC);
 
+        CREATE TABLE IF NOT EXISTS note_canvases (
+            note_id TEXT PRIMARY KEY,
+            version INTEGER NOT NULL,
+            revision INTEGER NOT NULL,
+            document_json TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS note_attachments (
+            id TEXT NOT NULL,
+            note_id TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            width INTEGER NOT NULL,
+            height INTEGER NOT NULL,
+            byte_size INTEGER NOT NULL,
+            data BLOB NOT NULL,
+            PRIMARY KEY (note_id, id)
+        );
+
         -- The calendar event a note was made for (#298), local to this Mac. One
         -- occurrence can go by several keys: its copies in other calendars.
         CREATE TABLE IF NOT EXISTS note_events (
@@ -275,6 +297,7 @@ pub fn open(path: &Path) -> Result<Connection> {
         "#,
     )?;
     // #48: add text_hash to note_chunks created by the #47 schema.
+    let _ = conn.execute("ALTER TABLE note_revisions ADD COLUMN canvas_document_json TEXT", []);
     let _ = conn.execute("ALTER TABLE note_chunks ADD COLUMN text_hash TEXT NOT NULL DEFAULT ''", []);
     // Idempotent migrations for older schemas. ALTER TABLE adds columns
     // that didn't exist in earlier versions; if they already exist, the
@@ -510,7 +533,7 @@ pub fn now_ms() -> i64 {
 // note would clobber a local tag.
 // Appended-only: `map_note` reads by position, so new columns go on the end
 // to keep every existing index stable.
-const NOTE_COLS: &str = "id, title, body, transcript, summary, audio_path, summary_preset, folder_id, language, summary_provider, expected_speakers, created_at, updated_at, owner, workspace_id, deleted_at, client_id, detected_language, private, shared_with, clean_transcript";
+const NOTE_COLS: &str = "id, title, body, transcript, summary, audio_path, summary_preset, folder_id, language, summary_provider, expected_speakers, created_at, updated_at, owner, workspace_id, deleted_at, client_id, detected_language, private, shared_with, clean_transcript, EXISTS(SELECT 1 FROM note_canvases WHERE note_canvases.note_id = notes.id), EXISTS(SELECT 1 FROM note_canvases WHERE note_canvases.note_id = notes.id AND CASE WHEN version = 1 AND json_valid(document_json) THEN COALESCE(json_array_length(document_json, '$.boxes'), 1) > 0 ELSE 1 END)";
 
 /// List live notes in the active workspace (`""` = Personal / local-only).
 /// Excludes trashed notes (`deleted_at` set). Scoping by workspace keeps one
@@ -562,6 +585,34 @@ pub fn create_note_in_folder(
     workspace: &str,
     folder_id: Option<&str>,
 ) -> Result<Note> {
+    insert_note(conn, default_language, default_preset, workspace, folder_id, false)
+}
+
+pub fn create_writing_note(
+    conn: &Connection,
+    language: &str,
+    preset: &str,
+    workspace: &str,
+    folder: Option<&str>,
+) -> Result<Note> {
+    if !workspace.is_empty() {
+        return insert_note(conn, language, preset, workspace, folder, false);
+    }
+    // Calendar callers can already be inside a transaction.
+    conn.execute_batch("SAVEPOINT create_canvas_note")?;
+    match insert_note(conn, language, preset, workspace, folder, true) {
+        Ok(note) => {
+            conn.execute_batch("RELEASE create_canvas_note")?;
+            Ok(note)
+        }
+        Err(error) => {
+            conn.execute_batch("ROLLBACK TO create_canvas_note; RELEASE create_canvas_note")?;
+            Err(error)
+        }
+    }
+}
+
+fn insert_note(conn: &Connection, default_language: &str, default_preset: &str, workspace: &str, folder_id: Option<&str>, canvas: bool) -> Result<Note> {
     let id = uuid::Uuid::new_v4().to_string();
     let now = now_ms();
     conn.execute(
@@ -571,6 +622,10 @@ pub fn create_note_in_folder(
                  ?4, '', NULL, ?5, ?5, ?6)",
         params![id, default_preset, folder_id, default_language, now, workspace],
     )?;
+    if canvas {
+        conn.execute("INSERT INTO note_canvases (note_id, version, revision, document_json, updated_at) VALUES (?1, 1, 0, ?2, ?3)",
+            params![id, crate::canvas::EMPTY, now])?;
+    }
     get_note(conn, &id)
 }
 
@@ -629,6 +684,7 @@ pub fn set_note_created_at(conn: &Connection, id: &str, created_at: i64) -> Resu
 /// Folders and clients belong to one workspace, so the note leaves both behind:
 /// an id kept from the old workspace names nothing in the new one.
 pub fn set_note_workspace(conn: &Connection, id: &str, workspace: &str) -> Result<()> {
+    anyhow::ensure!(workspace.is_empty() || !crate::canvas::exists(conn, id)?, "Canvas notes are local to this Mac");
     conn.execute(
         "UPDATE notes SET workspace_id = ?1, folder_id = NULL, client_id = NULL WHERE id = ?2",
         params![workspace, id],
@@ -857,6 +913,7 @@ where
 }
 
 pub fn update_note(conn: &Connection, id: &str, patch: &NotePatch) -> Result<()> {
+    anyhow::ensure!(patch.body.is_none() || !crate::canvas::exists(conn, id)?, "Edit the canvas instead of the note body");
     let now = now_ms();
     // Snapshot the pre-edit content for version history, but only when a content
     // field (title/body/transcript/summary) actually changes — skip no-op saves.
@@ -954,29 +1011,30 @@ pub struct NoteRevision {
 /// before an edit applies (so it captures the pre-edit state) and before a
 /// restore (so the restore is itself undoable).
 pub fn snapshot_revision(conn: &Connection, note_id: &str) -> Result<()> {
-    let cur: Option<(String, String, String, String)> = conn
+    type Snapshot = (String, String, String, String, Option<String>);
+    let cur: Option<Snapshot> = conn
         .query_row(
-            "SELECT title, body, transcript, summary FROM notes WHERE id = ?1",
+            "SELECT title, body, transcript, summary, (SELECT document_json FROM note_canvases WHERE note_id = ?1) FROM notes WHERE id = ?1",
             params![note_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
     let Some(cur) = cur else { return Ok(()) };
-    let latest: Option<(String, String, String, String)> = conn
+    let latest: Option<Snapshot> = conn
         .query_row(
-            "SELECT title, body, transcript, summary FROM note_revisions
+            "SELECT title, body, transcript, summary, canvas_document_json FROM note_revisions
              WHERE note_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
             params![note_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
     if latest.as_ref() == Some(&cur) {
         return Ok(()); // no-op save — nothing new to record
     }
     conn.execute(
-        "INSERT INTO note_revisions (id, note_id, title, body, transcript, summary, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        params![uuid::Uuid::new_v4().to_string(), note_id, cur.0, cur.1, cur.2, cur.3, now_ms()],
+        "INSERT INTO note_revisions (id, note_id, title, body, transcript, summary, created_at, canvas_document_json)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![uuid::Uuid::new_v4().to_string(), note_id, cur.0, cur.1, cur.2, cur.3, now_ms(), cur.4],
     )?;
     conn.execute(
         "DELETE FROM note_revisions WHERE note_id = ?1 AND id NOT IN
@@ -1011,21 +1069,28 @@ pub fn list_note_revisions(conn: &Connection, note_id: &str) -> Result<Vec<NoteR
 /// first so the restore is itself undoable, then applies the revision and bumps
 /// `updated_at` (so the restored content syncs).
 pub fn restore_note_revision(conn: &Connection, note_id: &str, revision_id: &str) -> Result<()> {
-    let rev: Option<(String, String, String, String)> = conn
+    let tx = conn.unchecked_transaction()?;
+    let rev: Option<(String, String, String, String, Option<String>)> = tx
         .query_row(
-            "SELECT title, body, transcript, summary FROM note_revisions WHERE id = ?1 AND note_id = ?2",
+            "SELECT title, body, transcript, summary, canvas_document_json FROM note_revisions WHERE id = ?1 AND note_id = ?2",
             params![revision_id, note_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?;
     let Some(rev) = rev else {
         return Err(anyhow::anyhow!("revision not found"));
     };
-    let _ = snapshot_revision(conn, note_id); // make the restore undoable
-    conn.execute(
+    anyhow::ensure!(crate::canvas::exists(&tx, note_id)? == rev.4.is_some(), "Revision has a different editor type");
+    snapshot_revision(&tx, note_id)?;
+    let body = match rev.4 {
+        Some(json) => crate::canvas::restore(&tx, note_id, &json)?,
+        None => rev.1,
+    };
+    tx.execute(
         "UPDATE notes SET title = ?1, body = ?2, transcript = ?3, summary = ?4, updated_at = ?5 WHERE id = ?6",
-        params![rev.0, rev.1, rev.2, rev.3, now_ms(), note_id],
+        params![rev.0, body, rev.2, rev.3, now_ms(), note_id],
     )?;
+    tx.commit()?;
     Ok(())
 }
 
@@ -1116,6 +1181,8 @@ pub fn purge_note(conn: &Connection, id: &str) -> Result<()> {
 pub fn purge_note_rows(conn: &Connection, id: &str) -> Result<()> {
     remove_note_chunks(conn, id)?;
     conn.execute("DELETE FROM note_revisions WHERE note_id = ?1", params![id])?;
+    conn.execute("DELETE FROM note_canvases WHERE note_id = ?1", params![id])?;
+    conn.execute("DELETE FROM note_attachments WHERE note_id = ?1", params![id])?;
     conn.execute("DELETE FROM note_events WHERE note_id = ?1", params![id])?;
     conn.execute(
         "DELETE FROM messages WHERE conversation_id IN
@@ -3402,6 +3469,8 @@ fn map_note(row: &rusqlite::Row) -> rusqlite::Result<Note> {
         private: row.get(18)?,
         shared_with: serde_json::from_str(&row.get::<_, String>(19)?).unwrap_or_default(),
         clean_transcript: row.get(20)?,
+        has_canvas: row.get(21)?,
+        has_canvas_content: row.get(22)?,
     })
 }
 

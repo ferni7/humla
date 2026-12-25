@@ -7,6 +7,7 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import { applyCachedPalette } from "./lib/palette";
 import { applyCachedLocale } from "./lib/locale";
+import { bindCanvasFlush } from "./lib/canvasSessions";
 // Every typeface a theme can ask for, self-hosted via @fontsource — no external
 // Google Fonts request, so the app renders offline and the CSP stays
 // font-src 'self'. A theme picks one through --font-sans / --font-code; the
@@ -30,6 +31,7 @@ import "./styles/globals.css";
 // picked. See applyCachedPalette().
 applyCachedPalette();
 applyCachedLocale();
+bindCanvasFlush();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
